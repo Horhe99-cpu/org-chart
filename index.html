@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Org Chart — Current vs Future</title>
+<style>
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f4f0;
+    --color-background-warning: #faeeda;
+    --color-background-success: #eaf3de;
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-text-tertiary: #888780;
+    --color-text-warning: #854f0b;
+    --color-text-success: #3b6d11;
+    --color-border-primary: rgba(0,0,0,0.4);
+    --color-border-secondary: rgba(0,0,0,0.3);
+    --color-border-tertiary: rgba(0,0,0,0.15);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #1c1c1a;
+      --color-background-secondary: #2a2a27;
+      --color-background-warning: #412402;
+      --color-background-success: #173404;
+      --color-text-primary: #e8e6dc;
+      --color-text-secondary: #9c9a92;
+      --color-text-tertiary: #6b6965;
+      --color-text-warning: #fac775;
+      --color-text-success: #c0dd97;
+      --color-border-primary: rgba(255,255,255,0.4);
+      --color-border-secondary: rgba(255,255,255,0.3);
+      --color-border-tertiary: rgba(255,255,255,0.15);
+    }
+    .box-principal { background:#26215C !important; border-color:#534AB7 !important; color:#CECBF6 !important }
+    .box-cos        { background:#04342C !important; border-color:#1D9E75 !important; color:#9FE1CB !important }
+    .b-health  { background:#042C53 !important; border-color:#185FA5 !important }
+    .b-health .block-lead { color:#B5D4F4 !important }
+    .b-health .dot { background:#378ADD !important }
+    .b-ops     { background:#412402 !important; border-color:#BA7517 !important }
+    .b-ops .block-lead { color:#FAC775 !important }
+    .b-ops .dot { background:#EF9F27 !important }
+    .b-legal   { background:#2C2C2A !important; border-color:#5F5E5A !important }
+    .b-legal .block-lead { color:#D3D1C7 !important }
+    .b-legal .dot { background:#888780 !important }
+    .b-comm    { background:#4A1B0C !important; border-color:#993C1D !important }
+    .b-comm .block-lead { color:#F5C4B3 !important }
+    .b-comm .dot { background:#D85A30 !important }
+    .b-learn   { background:#173404 !important; border-color:#3B6D11 !important }
+    .b-learn .block-lead { color:#C0DD97 !important }
+    .b-learn .dot { background:#639922 !important }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0 }
+  body { background: var(--color-background-primary); color: var(--color-text-primary); padding: 24px; min-height: 100vh }
+  h1 { font-size: 15px; font-weight: 500; margin-bottom: 20px; color: var(--color-text-secondary) }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 24px }
+  .tab { padding: 6px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); font-size: 13px; cursor: pointer; transition: all .15s }
+  .tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500 }
+  .view { display: none } .view.active { display: block }
+
+  .tree { display: flex; flex-direction: column; align-items: center }
+  .node-wrap { display: flex; flex-direction: column; align-items: center }
+  .connector { width: 1px; height: 20px; background: var(--color-border-secondary) }
+
+  .box { border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); padding: 8px 12px; font-size: 13px; text-align: center; white-space: nowrap }
+  .box-principal { background: #EEEDFE; border-color: #AFA9EC; color: #3C3489; font-weight: 500; font-size: 14px; padding: 10px 20px; border-radius: var(--border-radius-lg) }
+  .box-cos { background: #E1F5EE; border-color: #5DCAA5; color: #085041; font-weight: 500; font-size: 13px; padding: 9px 18px }
+  .box-person { background: var(--color-background-secondary); border-color: var(--color-border-tertiary); color: var(--color-text-secondary); font-size: 12px; padding: 6px 10px }
+  .box-searching { background: var(--color-background-secondary); border-color: var(--color-border-tertiary); color: var(--color-text-tertiary); font-size: 12px; padding: 6px 10px; border-style: dashed }
+  .box-dim { opacity: 0.45 }
+
+  .blocks-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
+  .block-card { border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-secondary); padding: 10px 12px; min-width: 130px; max-width: 155px }
+  .block-lead { font-size: 12px; font-weight: 500; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 0.5px solid var(--color-border-tertiary) }
+  .block-member { font-size: 11px; color: var(--color-text-secondary); padding: 2px 0; display: flex; align-items: center; gap: 4px }
+  .block-member.searching { color: var(--color-text-tertiary) }
+  .dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0 }
+
+  .b-health { background: #E6F1FB; border-color: #85B7EB } .b-health .block-lead { color: #0C447C } .b-health .dot { background: #378ADD }
+  .b-ops    { background: #FAEEDA; border-color: #FAC775 } .b-ops .block-lead    { color: #633806 } .b-ops .dot    { background: #BA7517 }
+  .b-legal  { background: #F1EFE8; border-color: #B4B2A9 } .b-legal .block-lead  { color: #444441 } .b-legal .dot  { background: #888780 }
+  .b-comm   { background: #FAECE7; border-color: #F0997B } .b-comm .block-lead   { color: #4A1B0C } .b-comm .dot   { background: #D85A30 }
+  .b-learn  { background: #EAF3DE; border-color: #97C459 } .b-learn .block-lead  { color: #173404 } .b-learn .dot  { background: #639922 }
+
+  .badge { display: inline-block; font-size: 10px; border-radius: 4px; padding: 1px 5px; margin-left: 4px }
+  .badge-search { background: var(--color-background-warning); color: var(--color-text-warning) }
+  .group-label { font-size: 10px; text-align: center; color: var(--color-text-tertiary); margin-bottom: 4px }
+  .group { display: flex; flex-direction: column; align-items: center }
+  .note { margin-top: 16px; padding: 10px 14px; border-radius: var(--border-radius-md); background: var(--color-background-secondary); font-size: 12px; color: var(--color-text-secondary) }
+  .legend { margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap }
+  .legend span { font-size: 11px; color: var(--color-text-tertiary); display: flex; align-items: center; gap: 4px }
+  .legend .dot-lg { width: 8px; height: 8px; border-radius: 50%; display: inline-block }
+</style>
+</head>
+<body>
+
+<h1>Организационная структура</h1>
+
+<div class="tabs">
+  <button class="tab active" onclick="show('current',this)">Сейчас</button>
+  <button class="tab" onclick="show('future',this)">Цель</button>
+</div>
+
+<!-- CURRENT -->
+<div id="current" class="view active">
+  <div class="tree">
+    <div class="node-wrap">
+      <div class="box box-principal">Принципал</div>
+      <div class="connector"></div>
+      <div class="box box-cos">CoS (Georgii)</div>
+      <div class="connector" style="height:24px"></div>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;justify-content:center">
+
+      <div class="group">
+        <div class="group-label">Health & Performance</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="box box-person">Врач Роман</div>
+          <div class="box box-person">Повар Кирилл</div>
+          <div class="box box-person">Техн. аналитик</div>
+          <div class="box box-person" style="border-color:#85B7EB;color:#185FA5">Нутрициолог <span class="badge badge-search">поиск</span></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">Подарки</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="box box-person">Gift manager ×2</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">Вилла / Household</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="box box-person">Клинер (+ закупки)</div>
+          <div class="box box-searching">Хелпер <span class="badge badge-search">поиск</span></div>
+        </div>
+      </div>
+
+      <div class="group box-dim">
+        <div class="group-label">Обучение (авт.)</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="box box-person" style="border-style:dashed">Контент ×2</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div class="note">Все потоки идут через CoS — нет лидов, нет делегирования по блокам. Обучение работает автономно напрямую с принципалом.</div>
+</div>
+
+<!-- FUTURE -->
+<div id="future" class="view">
+  <div class="tree">
+    <div class="node-wrap">
+      <div class="box box-principal">Принципал</div>
+      <div class="connector"></div>
+      <div class="box box-cos">CoS (Georgii)</div>
+      <div class="connector" style="height:24px"></div>
+    </div>
+    <div class="blocks-row">
+
+      <div class="block-card b-health">
+        <div class="block-lead">Health & Performance Lead</div>
+        <div class="block-member"><span class="dot"></span>Нутрициолог</div>
+        <div class="block-member"><span class="dot"></span>Врач Роман</div>
+        <div class="block-member"><span class="dot"></span>Повар Кирилл</div>
+        <div class="block-member"><span class="dot"></span>Техн. специалист</div>
+        <div class="block-member searching"><span class="dot" style="background:var(--color-text-tertiary)"></span>Врачи (аутсорс)</div>
+      </div>
+
+      <div class="block-card b-ops">
+        <div class="block-lead">Personal Operations Lead</div>
+        <div class="block-member"><span class="dot"></span>Хелпер / PA</div>
+        <div class="block-member"><span class="dot"></span>Клинер + 2 помощника</div>
+        <div class="block-member"><span class="dot"></span>Gift lead + менеджеры</div>
+        <div class="block-member"><span class="dot"></span>Логистика / доставка</div>
+      </div>
+
+      <div class="block-card b-legal">
+        <div class="block-lead">Finance & Legal Lead</div>
+        <div class="block-member"><span class="dot"></span>Юрист / юр. компания</div>
+        <div class="block-member"><span class="dot"></span>Бухгалтер (аутсорс)</div>
+        <div class="block-member searching"><span class="dot" style="background:var(--color-text-tertiary)"></span>Tax advisor</div>
+      </div>
+
+      <div class="block-card b-comm">
+        <div class="block-lead">Communications Lead</div>
+        <div class="block-member"><span class="dot"></span>SMM-команда</div>
+        <div class="block-member"><span class="dot"></span>Ghostwriter / PR</div>
+        <div class="block-member searching"><span class="dot" style="background:var(--color-text-tertiary)"></span>Reputation monitor</div>
+      </div>
+
+      <div class="block-card b-learn">
+        <div class="block-lead">Learning & Intelligence Lead</div>
+        <div class="block-member"><span class="dot"></span>Аналитики ×2</div>
+        <div class="block-member"><span class="dot"></span>Куратор контента</div>
+        <div class="block-member searching"><span class="dot" style="background:var(--color-text-tertiary)"></span>Researcher (аутсорс)</div>
+      </div>
+
+    </div>
+  </div>
+  <div class="legend">
+    <span><span class="dot-lg" style="background:var(--color-text-secondary)"></span>Активная роль</span>
+    <span><span class="dot-lg" style="background:var(--color-text-tertiary)"></span>Аутсорс / консультант</span>
+  </div>
+</div>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
